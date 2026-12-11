@@ -8,6 +8,7 @@
 
     <link rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0"></script>
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3"></script>
@@ -854,6 +855,21 @@
             border-radius: 20px;
         }
 
+        .map-panel {
+            margin-top: 28px;
+            padding: 22px;
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            background: var(--card-bg);
+            box-shadow: 0 18px 45px rgba(0,0,0,.18);
+        }
+        .map-panel h2 { margin-bottom: 8px; font-size: 20px; }
+        .map-panel p { margin-bottom: 14px; color: #a8b6ca; font-size: 13px; line-height: 1.5; }
+        #car-map { width: 100%; height: 360px; overflow: hidden; border: 1px solid rgba(148,163,184,.22); border-radius: 17px; background: #111827; }
+        #map-status { margin: 12px 0 0; color: #93c5fd; font-size: 12px; }
+        .map-car-title { color: #6ee7b7; font-weight: 700; }
+        @media(max-width:600px) { .map-panel { padding: 16px; } #car-map { height: 300px; } }
+
         .car-item p {
             margin-top: 10px;
             color: var(--secondary);
@@ -1005,6 +1021,14 @@
             </div>
         </section>
 
+        <!-- Xarita: faqat foydalanuvchi avtomobil e'lon qilgandan keyin ko'rinadi -->
+        <section id="car-map-panel" class="map-panel hidden" aria-live="polite">
+            <h2 id="map-heading">Avtomobilingiz xaritada</h2>
+            <p id="map-car-summary" class="map-car-title"></p>
+            <div id="car-map" role="application" aria-label="E'lon qilingan avtomobil joylashuvi xaritasi"></div>
+            <div id="map-status"></div>
+        </section>
+
         <!-- Ro'yxatdan o'tish -->
         <section id="form-register" class="card hidden">
 
@@ -1129,13 +1153,9 @@
         <section id="car-results" class="hidden">
             <h2 id="txt-title-take">Available Cars</h2>
 
-            <div class="car-grid">
-                <div class="car-item">
-                    <h3>Chevrolet Tahoe</h3>
-                    <p>$1200/mo</p>
-                    <small style="opacity:.6">
-                        Demo listing — real listings need a database.
-                    </small>
+            <div class="car-grid" id="car-grid">
+                <div class="car-item" id="empty-car-state">
+                    <p>Hozircha e'lon qilingan avtomobillar yo'q.</p>
                 </div>
             </div>
 
@@ -1147,6 +1167,7 @@
 
     </main>
 
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script>
         "use strict";
 
@@ -1170,6 +1191,9 @@
         };
 
         let carModelPromise = null;
+        let carMapInstance = null;
+        let carMapMarker = null;
+        const SAVED_CAR_KEY = "temurrent-saved-car";
 
         const mediaIds = [
             "file-p1",
@@ -1659,6 +1683,94 @@
         });
 
 
+        // E'lon qilingan avtomobil uchun xaritani ko'rsatish.
+        async function showCarOnMap(car) {
+            $("car-map-panel").classList.remove("hidden");
+            $("map-car-summary").textContent = car.model + " · " + car.location;
+            $("map-status").textContent = selectedLanguage === "English"
+                ? "Finding the address on the map..."
+                : "Manzil xaritadan qidirilmoqda...";
+
+            if (!window.L) {
+                $("map-status").textContent = selectedLanguage === "English"
+                    ? "The map could not load. Please check your internet connection."
+                    : "Xarita yuklanmadi. Internet aloqasini tekshiring.";
+                return;
+            }
+
+            try {
+                const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" + encodeURIComponent(car.location);
+                const response = await fetch(url, { headers: { "Accept": "application/json" } });
+                if (!response.ok) throw new Error("Address lookup failed");
+                const places = await response.json();
+
+                if (!places.length) {
+                    $("map-status").textContent = selectedLanguage === "English"
+                        ? "This address was not found. Enter a more specific city or street."
+                        : "Bu manzil topilmadi. Shahar yoki ko'cha nomini aniqroq kiriting.";
+                    return;
+                }
+
+                const lat = Number(places[0].lat);
+                const lon = Number(places[0].lon);
+                if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error("Invalid coordinates");
+
+                if (!carMapInstance) {
+                    carMapInstance = L.map("car-map", { scrollWheelZoom: false }).setView([lat, lon], 13);
+                    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                        maxZoom: 19,
+                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+                    }).addTo(carMapInstance);
+                } else {
+                    carMapInstance.setView([lat, lon], 13);
+                }
+
+                if (carMapMarker) carMapInstance.removeLayer(carMapMarker);
+                carMapMarker = L.marker([lat, lon]).addTo(carMapInstance);
+                carMapMarker.bindPopup("<strong>" + escapeMapText(car.model) + "</strong><br>" + escapeMapText(car.location)).openPopup();
+                $("map-status").textContent = selectedLanguage === "English"
+                    ? "Your car listing location is shown on the map."
+                    : "Avtomobil e'loningizning joylashuvi xaritada ko'rsatildi.";
+                setTimeout(() => carMapInstance.invalidateSize(), 120);
+            } catch (error) {
+                console.error("Map error:", error);
+                $("map-status").textContent = selectedLanguage === "English"
+                    ? "The map location could not be loaded. Please try again later."
+                    : "Xarita manzilini yuklab bo'lmadi. Keyinroq qayta urinib ko'ring.";
+            }
+        }
+
+        function escapeMapText(value) {
+            return String(value).replace(/[&<>"']/g, char => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+            })[char]);
+        }
+
+        function saveCarListing() {
+            const car = {
+                model: $("inp-model").value.trim(),
+                location: $("inp-loc").value.trim(),
+                monthly: Number($("inp-mon").value),
+                yearly: Number($("inp-year").value),
+                createdAt: new Date().toISOString()
+            };
+            try {
+                localStorage.setItem(SAVED_CAR_KEY, JSON.stringify(car));
+            } catch (error) {
+                console.warn("E'lonni brauzerda saqlab bo'lmadi:", error);
+            }
+            return car;
+        }
+
+        function restoreSavedCarListing() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(SAVED_CAR_KEY) || "null");
+                if (saved && saved.model && saved.location) showCarOnMap(saved);
+            } catch (error) {
+                console.warn("Saqlangan e'lonni o'qib bo'lmadi:", error);
+            }
+        }
+
         // Profilni yangilash
         function updateProfile() {
             $("prof-name").textContent = userData.name;
@@ -1790,10 +1902,11 @@
                 $("form-register").classList.add("hidden");
                 $("car-results").classList.remove("hidden");
             } else {
-                alert(
-                    "Ma'lumotlar tekshirildi. Hozircha e'lon faqat shu brauzer sessiyasida qoladi. Uni hammaga ko'rsatish uchun ma'lumotlar bazasi kerak."
-                );
-                goHome();
+                const car = saveCarListing();
+                $("form-register").classList.add("hidden");
+                $("step-choice").classList.remove("hidden");
+                showCarOnMap(car);
+                window.scrollTo({ top: $("car-map-panel").offsetTop - 90, behavior: "smooth" });
             }
         }
 
@@ -1922,6 +2035,9 @@
             setLang(selectedLanguage, false);
         }
         $("overlay-screen").classList.remove("hidden");
+
+        // Oldin shu brauzerda e'lon qilingan avtomobil bo'lsagina xaritani tiklash.
+        restoreSavedCarListing();
 
         // Dastlabki holat
         updateSubmitButton();
