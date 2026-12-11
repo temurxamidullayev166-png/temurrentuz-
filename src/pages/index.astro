@@ -610,7 +610,7 @@
                     </div>
                 </div>
 
-                <p style="font-size:12px;opacity:.7">
+                <p id="upload-note" style="font-size:12px;opacity:.7">
                     4 ta avtomobil rasmi va 1 ta video yuklang.
                     Rasm: 10 MB gacha. Video: 50 MB gacha.
                 </p>
@@ -619,28 +619,28 @@
 
                     <label class="media-box" id="box-p1" for="file-p1">
                         <i class="fas fa-camera"></i>
-                        <small>Photo 1</small>
+                        <small id="upload-photo-1">Photo 1</small>
                         <input type="file" id="file-p1" class="hidden"
                                accept="image/*">
                     </label>
 
                     <label class="media-box" id="box-p2" for="file-p2">
                         <i class="fas fa-camera"></i>
-                        <small>Photo 2</small>
+                        <small id="upload-photo-2">Photo 2</small>
                         <input type="file" id="file-p2" class="hidden"
                                accept="image/*">
                     </label>
 
                     <label class="media-box" id="box-p3" for="file-p3">
                         <i class="fas fa-camera"></i>
-                        <small>Photo 3</small>
+                        <small id="upload-photo-3">Photo 3</small>
                         <input type="file" id="file-p3" class="hidden"
                                accept="image/*">
                     </label>
 
                     <label class="media-box" id="box-p4" for="file-p4">
                         <i class="fas fa-camera"></i>
-                        <small>Photo 4</small>
+                        <small id="upload-photo-4">Photo 4</small>
                         <input type="file" id="file-p4" class="hidden"
                                accept="image/*">
                     </label>
@@ -648,7 +648,7 @@
                     <label class="media-box" id="box-v1" for="file-v1"
                            style="border-style:solid">
                         <i class="fas fa-video"></i>
-                        <small>Video</small>
+                        <small id="upload-video">Video</small>
                         <input type="file" id="file-v1" class="hidden"
                                accept="video/*">
                     </label>
@@ -734,8 +734,8 @@
 
         // Faqat ikki til: O'zbek va English
         const translations = {
-            "O'zbek": { login:"Kirish",give:"Ijaraga berish",take:"Ijaraga olish",givesub:"Mashina qo'shish",takesub:"Mashina qidirish",title_give:"Ma'lumotlar",title_take:"Mashinalar",model:"Model",phone:"Telefon",social:"Telegram/WhatsApp",loc:"Manzil",mon:"Oylik ($)",year:"Yillik ($)",submit:"Joylash",back:"← Orqaga",price:"Narx:" },
-            "English": { login:"Login",give:"Rent Out",take:"Rent In",givesub:"Add a car",takesub:"Search car",title_give:"Details",title_take:"Cars",model:"Model",phone:"Phone",social:"Social Media",loc:"Location",mon:"Monthly ($)",year:"Yearly ($)",submit:"Post Ad",back:"← Back",price:"Price:" }
+            "O'zbek": { login:"Kirish",give:"Ijaraga berish",take:"Ijaraga olish",givesub:"Mashina qo'shish",takesub:"Mashina qidirish",title_give:"Ma'lumotlar",title_take:"Mashinalar",model:"Model",phone:"Telefon",social:"Telegram/WhatsApp",loc:"Manzil",mon:"Oylik ($)",year:"Yillik ($)",submit:"Joylash",back:"← Orqaga",price:"Narx:",mediaNote:"4 ta avtomobil rasmi va 1 ta video yuklang. Rasm: 10 MB gacha. Video: 50 MB gacha.",photo1:"Rasm 1",photo2:"Rasm 2",photo3:"Rasm 3",photo4:"Rasm 4",video:"Video",mediaError:"Iltimos, barcha 4 ta rasm va 1 ta videoni yuklang." },
+            "English": { login:"Login",give:"Rent Out",take:"Rent In",givesub:"Add a car",takesub:"Search car",title_give:"Details",title_take:"Cars",model:"Model",phone:"Phone",social:"Social Media",loc:"Location",mon:"Monthly ($)",year:"Yearly ($)",submit:"Post Ad",back:"← Back",price:"Price:",mediaNote:"Upload 4 car photos and 1 video. Photos: up to 10 MB each. Video: up to 50 MB.",photo1:"Photo 1",photo2:"Photo 2",photo3:"Photo 3",photo4:"Photo 4",video:"Video",mediaError:"Please upload all 4 photos and 1 video." }
         };
 
         // Eski brauzer sozlamasida boshqa til saqlangan bo'lsa, O'zbek tiliga qaytaramiz.
@@ -814,6 +814,14 @@
             $("inp-loc").placeholder = t.loc;
             $("inp-mon").placeholder = t.mon;
             $("inp-year").placeholder = t.year;
+
+            $("upload-note").textContent = t.mediaNote;
+            $("upload-photo-1").textContent = t.photo1;
+            $("upload-photo-2").textContent = t.photo2;
+            $("upload-photo-3").textContent = t.photo3;
+            $("upload-photo-4").textContent = t.photo4;
+            $("upload-video").textContent = t.video;
+            $("err-media").textContent = t.mediaError;
 
             if (closeMenu) $("overlay-screen").classList.add("hidden");
         }
