@@ -762,6 +762,11 @@
             transform: translateY(-2px);
         }
 
+        .auth-panel { margin-top: 16px; text-align: left; }
+        .auth-panel input { margin-bottom: 10px; }
+        .auth-panel .btn-submit { margin-top: 4px; }
+        .auth-message { min-height: 18px; margin: 8px 0; color: #93c5fd; font-size: 12px; line-height: 1.5; }
+        .auth-secondary { width: 100%; margin-top: 8px; padding: 11px; color: #cbd5e1; background: rgba(255,255,255,.05); border: 1px solid var(--border); border-radius: 12px; }
         #logout-btn {
             color: #fca5a5 !important;
             background: rgba(239,68,68,.07);
@@ -967,6 +972,20 @@
                     <i class="fas fa-right-to-bracket"></i>
                     <span id="profile-login-label">Login / Register</span>
                 </button>
+            </div>
+
+            <div id="auth-panel" class="auth-panel hidden">
+                <h3 id="auth-heading">Email orqali kirish</h3>
+                <p class="profile-description" id="auth-description">Email manzilingizga tasdiqlash kodi yuboramiz.</p>
+                <input type="text" id="auth-name" placeholder="Ism va familiya" autocomplete="name">
+                <input type="email" id="auth-email" placeholder="Email manzilingiz" autocomplete="email">
+                <div id="auth-otp-area" class="hidden">
+                    <input type="text" id="auth-otp" placeholder="6 xonali kod" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+                </div>
+                <button class="btn-submit" id="auth-send-code" type="button">Kodni yuborish</button>
+                <button class="btn-submit hidden" id="auth-verify-code" type="button">Kodni tasdiqlash</button>
+                <p id="auth-message" class="auth-message" aria-live="polite"></p>
+                <button class="auth-secondary" id="auth-cancel" type="button">Orqaga</button>
             </div>
 
             <div id="user-profile" class="hidden">
@@ -1966,8 +1985,102 @@
         }
 
 
+        // Email OTP orqali Supabase autentifikatsiyasi
+        function openAuthPanel() {
+            $("guest-profile").classList.add("hidden");
+            $("user-profile").classList.add("hidden");
+            $("auth-panel").classList.remove("hidden");
+            $("auth-message").textContent = "";
+            $("auth-otp-area").classList.add("hidden");
+            $("auth-verify-code").classList.add("hidden");
+            $("auth-send-code").classList.remove("hidden");
+        }
+
+        async function sendAuthCode() {
+            const email = $("auth-email").value.trim();
+            const fullName = $("auth-name").value.trim();
+            if (!window.supabaseClient) {
+                $("auth-message").textContent = "Supabase ulanishi topilmadi. Sahifani yangilang.";
+                return;
+            }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                $("auth-message").textContent = "Email manzilini to'g'ri kiriting.";
+                return;
+            }
+            if (fullName.length < 3) {
+                $("auth-message").textContent = "Ism va familiyangizni kiriting.";
+                return;
+            }
+            $("auth-send-code").disabled = true;
+            $("auth-message").textContent = "Tasdiqlash kodi yuborilmoqda...";
+            const { error } = await window.supabaseClient.auth.signInWithOtp({
+                email,
+                options: { data: { full_name: fullName }, shouldCreateUser: true }
+            });
+            $("auth-send-code").disabled = false;
+            if (error) {
+                $("auth-message").textContent = "Xatolik: " + error.message;
+                return;
+            }
+            $("auth-otp-area").classList.remove("hidden");
+            $("auth-send-code").classList.add("hidden");
+            $("auth-verify-code").classList.remove("hidden");
+            $("auth-message").textContent = "Emailingizga 6 xonali kod yuborildi. Kodni kiriting.";
+        }
+
+        async function verifyAuthCode() {
+            const email = $("auth-email").value.trim();
+            const token = $("auth-otp").value.trim();
+            if (!/^\d{6}$/.test(token)) {
+                $("auth-message").textContent = "6 xonali kodni to'g'ri kiriting.";
+                return;
+            }
+            $("auth-verify-code").disabled = true;
+            $("auth-message").textContent = "Kod tekshirilmoqda...";
+            const { data, error } = await window.supabaseClient.auth.verifyOtp({
+                email, token, type: "email"
+            });
+            $("auth-verify-code").disabled = false;
+            if (error) {
+                $("auth-message").textContent = "Kod tasdiqlanmadi: " + error.message;
+                return;
+            }
+            const authUser = data.user;
+            const name = $("auth-name").value.trim() || authUser.user_metadata?.full_name || email.split("@")[0];
+            userData.name = name;
+            userData.phone = "";
+            isRegistered = true;
+            await window.supabaseClient.from("profiles").upsert({
+                id: authUser.id, full_name: name
+            }, { onConflict: "id" });
+            $("auth-panel").classList.add("hidden");
+            updateProfile();
+            $("profile-account-status").textContent = "Email tasdiqlangan";
+            $("auth-message").textContent = "";
+        }
+
+        // Supabase'dagi avvalgi sessiyani tiklash
+        async function restoreAuthSession() {
+            if (!window.supabaseClient) return;
+            const { data } = await window.supabaseClient.auth.getSession();
+            const session = data?.session;
+            if (!session) return;
+            const email = session.user.email || "";
+            const { data: profile } = await window.supabaseClient
+                .from("profiles").select("full_name, phone").eq("id", session.user.id).maybeSingle();
+            userData.name = profile?.full_name || session.user.user_metadata?.full_name || email.split("@")[0];
+            userData.phone = profile?.phone || "";
+            isRegistered = true;
+            updateProfile();
+            $("profile-account-status").textContent = "Email tasdiqlangan";
+        }
+
         // Profildan chiqish
-        function logout() {
+        async function logout() {
+            if (window.supabaseClient) {
+                const { error } = await window.supabaseClient.auth.signOut();
+                if (error) console.error("Supabase logout:", error.message);
+            }
             isRegistered = false;
             userData = { name:"", phone:"" };
 
@@ -2015,9 +2128,12 @@
 
         $("profile-trigger").addEventListener("click", openProfile);
         $("profile-close").addEventListener("click", closeProfile);
-        $("guest-login").addEventListener("click", () => {
-            closeProfile();
-            goHome();
+        $("guest-login").addEventListener("click", openAuthPanel);
+        $("auth-send-code").addEventListener("click", sendAuthCode);
+        $("auth-verify-code").addEventListener("click", verifyAuthCode);
+        $("auth-cancel").addEventListener("click", () => {
+            $("auth-panel").classList.add("hidden");
+            $("guest-profile").classList.remove("hidden");
         });
 
         $("logout-btn").addEventListener("click", logout);
@@ -2057,6 +2173,7 @@
 
         // Dastlabki holat
         updateSubmitButton();
+        restoreAuthSession();
     </script>
 
 </body>
