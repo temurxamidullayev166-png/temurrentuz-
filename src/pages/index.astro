@@ -100,29 +100,119 @@
             transform: translateY(-2px);
         }
 
-        /* Til tanlash menyusidagi tugmalar uchun alohida dizayn */
-        #overlay-content .action-btn {
-            min-height: 54px;
-            padding: 14px 18px;
-            border: 1px solid rgba(59, 130, 246, .55);
-            border-radius: 14px;
-            background: linear-gradient(145deg, rgba(30, 41, 59, .92), rgba(15, 23, 42, .96));
-            box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 5px 16px rgba(0,0,0,.22);
-            font-weight: 600;
-            letter-spacing: .2px;
-            transition: border-color .2s ease, background .2s ease, box-shadow .2s ease, transform .2s ease;
+        /* Zamonaviy ikki tilli tanlov oynasi */
+        #overlay-screen {
+            background:
+                radial-gradient(ellipse at 50% 0%, rgba(59,130,246,.22), transparent 55%),
+                rgba(7,11,20,.98);
+            backdrop-filter: blur(18px);
         }
 
-        #overlay-content .action-btn:hover {
+        #overlay-screen .logo {
+            font-size: 34px !important;
+            margin-bottom: 12px !important;
+        }
+
+        #overlay-title {
+            font-size: clamp(23px, 4vw, 30px);
+            font-weight: 800;
+            letter-spacing: -.5px;
+            text-align: center;
+        }
+
+        .language-subtitle {
+            margin-top: 9px;
+            color: #94a3b8;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        #overlay-content {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 230px));
+            gap: 16px;
+            width: min(100%, 500px);
+            max-height: none;
+            padding: 22px 0 0;
+            margin-top: 12px;
+        }
+
+        #overlay-content .language-option {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            min-height: 180px;
+            padding: 24px 16px;
+            overflow: hidden;
+            border: 1px solid rgba(148,163,184,.24);
+            border-radius: 22px;
+            color: #f8fafc;
+            background: linear-gradient(145deg, rgba(30,41,59,.94), rgba(15,23,42,.98));
+            box-shadow: 0 14px 35px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.06);
+            transition: .22s ease;
+        }
+
+        #overlay-content .language-option:hover,
+        #overlay-content .language-option.selected {
             border-color: #60a5fa;
-            background: linear-gradient(145deg, #2563eb, #1d4ed8);
-            box-shadow: 0 0 0 3px rgba(59,130,246,.16), 0 8px 22px rgba(37,99,235,.25);
+            background: linear-gradient(145deg, rgba(37,99,235,.32), rgba(15,23,42,.98));
+            box-shadow: 0 0 0 3px rgba(59,130,246,.12), 0 16px 38px rgba(37,99,235,.16);
             transform: translateY(-3px);
         }
 
-        #overlay-content .action-btn:focus-visible {
-            outline: 2px solid #93c5fd;
-            outline-offset: 3px;
+        .language-flag {
+            display: grid;
+            place-items: center;
+            width: 62px;
+            height: 62px;
+            border-radius: 18px;
+            background: rgba(255,255,255,.08);
+            font-size: 35px;
+            line-height: 1;
+        }
+
+        .language-option strong { font-size: 18px; }
+        .language-option small { color: #94a3b8; font-size: 12px; }
+        .language-option .language-check {
+            position: absolute;
+            top: 12px;
+            right: 14px;
+            color: #60a5fa;
+            font-size: 17px;
+            opacity: 0;
+        }
+        .language-option.selected .language-check { opacity: 1; }
+
+        #language-btn {
+            display: grid;
+            place-items: center;
+            width: 46px;
+            height: 46px;
+            padding: 0;
+            border-radius: 15px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,.06);
+        }
+        #language-btn svg, .profile-trigger svg {
+            display: block;
+            width: 21px;
+            height: 21px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .profile-trigger { gap: 9px; }
+        .profile-trigger svg { width: 20px; height: 20px; }
+
+        @media (max-width: 520px) {
+            #overlay-content { grid-template-columns: 1fr 1fr; gap: 10px; }
+            #overlay-content .language-option { min-height: 155px; padding: 18px 8px; }
+            .language-flag { width: 52px; height: 52px; font-size: 29px; }
         }
 
         header {
@@ -458,7 +548,8 @@
         <div class="logo" style="font-size:32px;margin-bottom:20px">
             TEMURrentUZ
         </div>
-        <h2 id="overlay-title">Select Language</h2>
+        <h2 id="overlay-title">Tilni tanlang / Choose your language</h2>
+        <p class="language-subtitle">Davom etish uchun tilni tanlang · Select a language to continue</p>
         <div class="scroll-grid" id="overlay-content"></div>
     </div>
 
@@ -519,11 +610,11 @@
         <div class="header-actions">
             <button class="action-btn" id="language-btn"
                     title="Change language">
-                <i class="fas fa-globe"></i>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"></path></svg>
             </button>
 
             <div class="profile-trigger" id="profile-trigger">
-                <i class="fas fa-user-circle fa-lg"></i>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20c.8-3.4 3.2-5.2 7-5.2s6.2 1.8 7 5.2"></path></svg>
                 <span id="txt-login">Login</span>
             </div>
         </div>
@@ -781,6 +872,11 @@
 
             selectedLanguage = lang;
 
+            document.querySelectorAll("#overlay-content .language-option").forEach(option => {
+                option.classList.toggle("selected", option.dataset.language === lang);
+                option.setAttribute("aria-pressed", option.dataset.language === lang ? "true" : "false");
+            });
+
             // Til tanlovini keyingi tashriflar uchun saqlash
             try {
                 localStorage.setItem("temurrent-language", lang);
@@ -827,11 +923,24 @@
         }
 
 
-        // Til tugmalarini yaratish
+        // Ikki til uchun alohida, aniq tanlov kartalari
+        const languageOptions = {
+            "O'zbek": { flag: "🇺🇿", title: "O‘zbekcha", subtitle: "O‘zbek tili" },
+            "English": { flag: "🇬🇧", title: "English", subtitle: "English language" }
+        };
+
         Object.keys(translations).forEach(lang => {
+            const option = languageOptions[lang];
             const button = document.createElement("button");
-            button.className = "action-btn";
-            button.textContent = lang;
+            button.type = "button";
+            button.className = "language-option";
+            button.dataset.language = lang;
+            button.innerHTML = `
+                <span class="language-check" aria-hidden="true">✓</span>
+                <span class="language-flag" aria-hidden="true">${option.flag}</span>
+                <strong>${option.title}</strong>
+                <small>${option.subtitle}</small>
+            `;
             button.addEventListener("click", () => setLang(lang));
             $("overlay-content").appendChild(button);
         });
