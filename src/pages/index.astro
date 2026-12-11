@@ -598,43 +598,218 @@
             cursor: pointer;
         }
 
+        /* Yangilangan profil oynasi */
+        #profile-overlay {
+            padding: 20px;
+            background:
+                radial-gradient(circle at 50% 15%, rgba(59,130,246,.2), transparent 42%),
+                rgba(3,7,18,.88);
+        }
+
         .profile-menu-card {
-            width: min(350px,100%);
-            padding: 30px;
+            position: relative;
+            width: min(390px,100%);
+            padding: 32px 26px 24px;
+            overflow: hidden;
             text-align: center;
-            background: var(--card-bg);
-            border: 1px solid var(--border);
-            border-radius: 25px;
+            background: linear-gradient(155deg, rgba(30,41,59,.96), rgba(8,15,29,.98));
+            border: 1px solid rgba(148,163,184,.25);
+            border-radius: 30px;
+            box-shadow: 0 28px 80px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.08);
+            animation: profilePop .25s ease both;
+        }
+
+        .profile-menu-card::before {
+            content: "";
+            position: absolute;
+            width: 210px;
+            height: 150px;
+            top: -105px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(59,130,246,.28);
+            filter: blur(45px);
+            pointer-events: none;
+        }
+
+        @keyframes profilePop {
+            from { opacity: 0; transform: translateY(12px) scale(.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
         }
 
         .profile-avatar {
+            position: relative;
             display: flex;
             align-items: center;
             justify-content: center;
-            width: 80px;
-            height: 80px;
-            margin: 0 auto 15px;
-            color: white;
-            font-size: 35px;
-            background: var(--primary);
+            width: 88px;
+            height: 88px;
+            margin: 0 auto 17px;
+            color: #dbeafe;
+            font-size: 34px;
+            background: linear-gradient(145deg, #3b82f6, #1d4ed8);
+            border: 4px solid rgba(191,219,254,.16);
+            border-radius: 28px;
+            box-shadow: 0 12px 30px rgba(37,99,235,.28);
+        }
+
+        #guest-profile .profile-avatar {
+            color: #cbd5e1;
+            background: linear-gradient(145deg, #64748b, #334155);
+            box-shadow: 0 12px 30px rgba(15,23,42,.35);
+        }
+
+        .profile-menu-card h3 {
+            position: relative;
+            margin-bottom: 7px;
+            color: #f8fafc;
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -.4px;
+        }
+
+        .profile-description {
+            margin: 0 0 22px;
+            color: #94a3b8;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .profile-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            margin: 0 0 20px;
+            padding: 7px 11px;
+            color: #bfdbfe;
+            background: rgba(59,130,246,.12);
+            border: 1px solid rgba(96,165,250,.2);
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .profile-status::before {
+            content: "";
+            width: 7px;
+            height: 7px;
+            background: #60a5fa;
             border-radius: 50%;
+            box-shadow: 0 0 10px rgba(96,165,250,.7);
         }
 
         .menu-item {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 13px;
             width: 100%;
-            padding: 15px;
-            color: white;
+            min-height: 52px;
+            margin-top: 9px;
+            padding: 13px 15px;
+            color: #e2e8f0;
             text-align: left;
-            background: none;
-            border: none;
-            border-bottom: 1px solid var(--border);
+            background: rgba(255,255,255,.045);
+            border: 1px solid rgba(148,163,184,.13);
+            border-radius: 15px;
+            transition: transform .2s ease, background .2s ease, border-color .2s ease;
+        }
+
+        .menu-item i {
+            display: grid;
+            place-items: center;
+            width: 30px;
+            height: 30px;
+            color: #93c5fd;
+            background: rgba(59,130,246,.13);
+            border-radius: 10px;
+            font-size: 14px;
         }
 
         .menu-item:hover {
-            background: rgba(255,255,255,.05);
+            background: rgba(59,130,246,.12);
+            border-color: rgba(96,165,250,.35);
+            transform: translateY(-2px);
+        }
+
+        #logout-btn {
+            color: #fca5a5 !important;
+            background: rgba(239,68,68,.07);
+            border-color: rgba(239,68,68,.16);
+        }
+
+        #logout-btn i {
+            color: #fca5a5;
+            background: rgba(239,68,68,.12);
+        }
+
+        #profile-close {
+            margin-top: 18px;
+            color: #cbd5e1;
+            background: rgba(148,163,184,.1);
+            border-color: rgba(148,163,184,.16);
+        }
+
+        #profile-close:hover {
+            background: rgba(148,163,184,.2);
+        }
+
+        /* Til tanlash kartalarining yanada aniq faol holati */
+        #overlay-screen {
+            gap: 4px;
+        }
+
+        #overlay-screen .logo {
+            filter: drop-shadow(0 8px 22px rgba(59,130,246,.22));
+        }
+
+        #overlay-title {
+            margin-top: 8px;
+            color: #f8fafc;
+        }
+
+        .language-subtitle {
+            max-width: 330px;
+            line-height: 1.6;
+        }
+
+        #overlay-content .language-option {
+            min-height: 188px;
+            border: 1px solid rgba(148,163,184,.25);
+            background: linear-gradient(155deg, rgba(30,41,59,.92), rgba(9,15,28,.98));
+            box-shadow: 0 18px 40px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.07);
+        }
+
+        #overlay-content .language-option:hover {
+            border-color: rgba(96,165,250,.8);
+            transform: translateY(-5px);
+        }
+
+        #overlay-content .language-option.selected {
+            border-color: #60a5fa;
+            background: linear-gradient(155deg, rgba(37,99,235,.28), rgba(9,15,28,.98));
+            box-shadow: 0 0 0 3px rgba(59,130,246,.15), 0 18px 42px rgba(37,99,235,.18);
+        }
+
+        .language-flag {
+            width: 68px;
+            height: 68px;
+            border: 1px solid rgba(255,255,255,.09);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+        }
+
+        .language-option strong {
+            font-size: 19px;
+            letter-spacing: .1px;
+        }
+
+        .language-option small {
+            font-size: 12px;
+            color: #a8b6ca;
+        }
+
+        @media (max-width: 520px) {
+            .profile-menu-card { padding: 28px 20px 20px; }
+            #overlay-content .language-option { min-height: 158px; }
         }
 
         .car-grid {
@@ -729,21 +904,22 @@
         </button>
     </div>
 
-    <!-- Profil -->
+    <!-- Yangilangan profil oynasi -->
     <div id="profile-overlay" class="hidden">
         <div class="profile-menu-card">
 
             <div id="guest-profile">
-                <div class="profile-avatar" style="background:#64748b">
-                    <i class="fas fa-user-secret"></i>
+                <div class="profile-avatar">
+                    <i class="fas fa-user-astronaut"></i>
                 </div>
+                <div class="profile-status">Guest account</div>
                 <h3>Guest Mode</h3>
-                <p style="font-size:12px;opacity:.6;margin:10px 0 20px">
-                    You are not logged in
+                <p class="profile-description">
+                    Sign in to manage your profile and car rental activity.
                 </p>
                 <button class="menu-item" id="guest-login">
-                    <i class="fas fa-sign-in-alt"></i>
-                    Login / Register
+                    <i class="fas fa-right-to-bracket"></i>
+                    <span>Login / Register</span>
                 </button>
             </div>
 
@@ -751,19 +927,16 @@
                 <div class="profile-avatar">
                     <i class="fas fa-user"></i>
                 </div>
+                <div class="profile-status">Account active</div>
                 <h3 id="prof-name">User Name</h3>
-                <p id="prof-phone"
-                   style="font-size:12px;opacity:.6;margin:10px 0 20px">
-                </p>
-                <button class="menu-item" id="logout-btn"
-                        style="color:#ef4444">
-                    <i class="fas fa-power-off"></i>
-                    Logout
+                <p id="prof-phone" class="profile-description"></p>
+                <button class="menu-item" id="logout-btn">
+                    <i class="fas fa-arrow-right-from-bracket"></i>
+                    <span>Logout</span>
                 </button>
             </div>
 
-            <button class="action-btn" id="profile-close"
-                    style="width:100%;margin-top:20px">
+            <button class="action-btn" id="profile-close" style="width:100%">
                 Close
             </button>
         </div>
