@@ -13,6 +13,8 @@
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0"></script>
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3"></script>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
     <style>
         :root {
             --primary: #3b82f6;
@@ -1170,6 +1172,20 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script>
         "use strict";
+
+        // Supabase ulanishi (publishable key frontendda ishlatish uchun mo'ljallangan)
+        const SUPABASE_URL = "https://qrldiakmsvqpgscngxzu.supabase.co";
+        const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_7LidNItBx2dBAJx2Ybb5_A_8e9O_qm3";
+
+        if (window.supabase && typeof window.supabase.createClient === "function") {
+            window.supabaseClient = window.supabase.createClient(
+                SUPABASE_URL,
+                SUPABASE_PUBLISHABLE_KEY
+            );
+            console.info("TEMURrentUZ: Supabase client tayyor.");
+        } else {
+            console.error("TEMURrentUZ: Supabase kutubxonasi yuklanmadi.");
+        }
 
         // Asosiy holatlar
         let isRegistered = false;
