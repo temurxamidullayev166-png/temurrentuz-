@@ -501,6 +501,34 @@
             white-space: nowrap;
         }
 
+        /* Aniq va tushunarli avtomobil media yorliqlari */
+        .media-upload > .media-box small {
+            bottom: 8px;
+            width: calc(100% - 12px);
+            padding: 3px 5px;
+            overflow: hidden;
+            color: #dbeafe;
+            background: rgba(7,11,20,.58);
+            border: 1px solid rgba(148,163,184,.12);
+            border-radius: 7px;
+            font-size: 10px;
+            font-weight: 750;
+            letter-spacing: .15px;
+            text-align: center;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        #box-v1 small {
+            color: #a7f3d0;
+            background: rgba(6,30,25,.62);
+        }
+
+        .media-upload > .media-box.filled small {
+            color: #a7f3d0;
+            border-color: rgba(16,185,129,.25);
+        }
+
         /* Yakuniy yumaloq dizayn: til, media va asosiy tanlov kartalari */
         #overlay-content .language-option,
         .choice-card,
@@ -912,14 +940,14 @@
                 <div class="profile-avatar">
                     <i class="fas fa-user-astronaut"></i>
                 </div>
-                <div class="profile-status">Guest account</div>
-                <h3>Guest Mode</h3>
-                <p class="profile-description">
+                <div class="profile-status" id="profile-guest-status">Guest account</div>
+                <h3 id="profile-guest-title">Guest Mode</h3>
+                <p class="profile-description" id="profile-guest-desc">
                     Sign in to manage your profile and car rental activity.
                 </p>
                 <button class="menu-item" id="guest-login">
                     <i class="fas fa-right-to-bracket"></i>
-                    <span>Login / Register</span>
+                    <span id="profile-login-label">Login / Register</span>
                 </button>
             </div>
 
@@ -927,17 +955,17 @@
                 <div class="profile-avatar">
                     <i class="fas fa-user"></i>
                 </div>
-                <div class="profile-status">Account active</div>
+                <div class="profile-status" id="profile-account-status">Account active</div>
                 <h3 id="prof-name">User Name</h3>
                 <p id="prof-phone" class="profile-description"></p>
                 <button class="menu-item" id="logout-btn">
                     <i class="fas fa-arrow-right-from-bracket"></i>
-                    <span>Logout</span>
+                    <span id="profile-logout-label">Logout</span>
                 </button>
             </div>
 
             <button class="action-btn" id="profile-close" style="width:100%">
-                Close
+                <span id="profile-close-label">Close</span>
             </button>
         </div>
     </div>
@@ -1162,8 +1190,8 @@
 
         // Faqat ikki til: O'zbek va English
         const translations = {
-            "O'zbek": { login:"Kirish",give:"Ijaraga berish",take:"Ijaraga olish",givesub:"Mashina qo'shish",takesub:"Mashina qidirish",title_give:"Ma'lumotlar",title_take:"Mashinalar",model:"Model",phone:"Telefon",social:"Telegram/WhatsApp",loc:"Manzil",mon:"Oylik ($)",year:"Yillik ($)",submit:"Joylash",back:"← Orqaga",price:"Narx:",mediaNote:"4 ta avtomobil rasmi va 1 ta video yuklang. Rasm: 10 MB gacha. Video: 50 MB gacha.",photo1:"Rasm 1",photo2:"Rasm 2",photo3:"Rasm 3",photo4:"Rasm 4",video:"Video",mediaError:"Iltimos, barcha 4 ta rasm va 1 ta videoni yuklang." },
-            "English": { login:"Login",give:"Rent Out",take:"Rent In",givesub:"Add a car",takesub:"Search car",title_give:"Details",title_take:"Cars",model:"Model",phone:"Phone",social:"Social Media",loc:"Location",mon:"Monthly ($)",year:"Yearly ($)",submit:"Post Ad",back:"← Back",price:"Price:",mediaNote:"Upload 4 car photos and 1 video. Photos: up to 10 MB each. Video: up to 50 MB.",photo1:"Photo 1",photo2:"Photo 2",photo3:"Photo 3",photo4:"Photo 4",video:"Video",mediaError:"Please upload all 4 photos and 1 video." }
+            "O'zbek": { login:"Kirish",give:"Ijaraga berish",take:"Ijaraga olish",givesub:"Mashina qo'shish",takesub:"Mashina qidirish",title_give:"Ma'lumotlar",title_take:"Mashinalar",model:"Model",phone:"Telefon",social:"Telegram/WhatsApp",loc:"Manzil",mon:"Oylik ($)",year:"Yillik ($)",submit:"Joylash",back:"← Orqaga",price:"Narx:",mediaNote:"4 ta avtomobil rasmi va 1 ta video yuklang. Rasm: 10 MB gacha. Video: 50 MB gacha.",photo1:"Old ko'rinish",photo2:"Yon ko'rinish",photo3:"Salon",photo4:"Orqa ko'rinish",video:"Video ko'rik",mediaError:"Iltimos, barcha 4 ta rasm va 1 ta videoni yuklang.",guestStatus:"Mehmon hisobi",guestTitle:"Mehmon rejimi",guestDesc:"Profilingiz va avtomobil ijarasi faoliyatini boshqarish uchun kiring.",loginRegister:"Kirish / Ro'yxatdan o'tish",accountStatus:"Hisob faol",logout:"Chiqish",close:"Yopish" },
+            "English": { login:"Login",give:"Rent Out",take:"Rent In",givesub:"Add a car",takesub:"Search car",title_give:"Details",title_take:"Cars",model:"Model",phone:"Phone",social:"Social Media",loc:"Location",mon:"Monthly ($)",year:"Yearly ($)",submit:"Post Ad",back:"← Back",price:"Price:",mediaNote:"Upload 4 car photos and 1 video. Photos: up to 10 MB each. Video: up to 50 MB.",photo1:"Front view",photo2:"Side view",photo3:"Interior",photo4:"Rear view",video:"Video tour",mediaError:"Please upload all 4 photos and 1 video.",guestStatus:"Guest account",guestTitle:"Guest Mode",guestDesc:"Sign in to manage your profile and car rental activity.",loginRegister:"Login / Register",accountStatus:"Account active",logout:"Logout",close:"Close" }
         };
 
         // Eski brauzer sozlamasida boshqa til saqlangan bo'lsa, O'zbek tiliga qaytaramiz.
@@ -1255,6 +1283,14 @@
             $("upload-photo-4").textContent = t.photo4;
             $("upload-video").textContent = t.video;
             $("err-media").textContent = t.mediaError;
+
+            $("profile-guest-status").textContent = t.guestStatus;
+            $("profile-guest-title").textContent = t.guestTitle;
+            $("profile-guest-desc").textContent = t.guestDesc;
+            $("profile-login-label").textContent = t.loginRegister;
+            $("profile-account-status").textContent = t.accountStatus;
+            $("profile-logout-label").textContent = t.logout;
+            $("profile-close-label").textContent = t.close;
 
             if (closeMenu) $("overlay-screen").classList.add("hidden");
         }
