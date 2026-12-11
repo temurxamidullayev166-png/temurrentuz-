@@ -707,7 +707,6 @@
             console.warn("Til sozlamasini saqlash imkoni yo'q:", error);
         }
 
-        if (savedLanguage) selectedLanguage = savedLanguage;
 
         let userData = {
             name: "",
@@ -738,6 +737,18 @@
             "O'zbek": { login:"Kirish",give:"Ijaraga berish",take:"Ijaraga olish",givesub:"Mashina qo'shish",takesub:"Mashina qidirish",title_give:"Ma'lumotlar",title_take:"Mashinalar",model:"Model",phone:"Telefon",social:"Telegram/WhatsApp",loc:"Manzil",mon:"Oylik ($)",year:"Yillik ($)",submit:"Joylash",back:"← Orqaga",price:"Narx:" },
             "English": { login:"Login",give:"Rent Out",take:"Rent In",givesub:"Add a car",takesub:"Search car",title_give:"Details",title_take:"Cars",model:"Model",phone:"Phone",social:"Social Media",loc:"Location",mon:"Monthly ($)",year:"Yearly ($)",submit:"Post Ad",back:"← Back",price:"Price:" }
         };
+
+        // Eski brauzer sozlamasida boshqa til saqlangan bo'lsa, O'zbek tiliga qaytaramiz.
+        if (Object.prototype.hasOwnProperty.call(translations, savedLanguage)) {
+            selectedLanguage = savedLanguage;
+        } else {
+            selectedLanguage = "O'zbek";
+            try {
+                localStorage.setItem("temurrent-language", "O'zbek");
+            } catch (error) {
+                console.warn("Til sozlamasini yangilash imkoni yo'q:", error);
+            }
+        }
 
 
         // 18 ta davlat kodi
