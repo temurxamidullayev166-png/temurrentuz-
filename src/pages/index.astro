@@ -980,7 +980,7 @@
                 <input type="text" id="auth-name" placeholder="Ism va familiya" autocomplete="name">
                 <input type="email" id="auth-email" placeholder="Email manzilingiz" autocomplete="email">
                 <div id="auth-otp-area" class="hidden">
-                    <input type="text" id="auth-otp" placeholder="6 xonali kod" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+                    <input type="text" id="auth-otp" placeholder="8 xonali kod" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
                 </div>
                 <button class="btn-submit" id="auth-send-code" type="button">Kodni yuborish</button>
                 <button class="btn-submit hidden" id="auth-verify-code" type="button">Kodni tasdiqlash</button>
@@ -2025,14 +2025,14 @@
             $("auth-otp-area").classList.remove("hidden");
             $("auth-send-code").classList.add("hidden");
             $("auth-verify-code").classList.remove("hidden");
-            $("auth-message").textContent = "Emailingizga 6 xonali kod yuborildi. Kodni kiriting.";
+            $("auth-message").textContent = "Emailingizga 8 xonali kod yuborildi. Kodni kiriting.";
         }
 
         async function verifyAuthCode() {
             const email = $("auth-email").value.trim();
             const token = $("auth-otp").value.trim();
-            if (!/^\d{6}$/.test(token)) {
-                $("auth-message").textContent = "6 xonali kodni to'g'ri kiriting.";
+            if (!/^\d{8}$/.test(token)) {
+                $("auth-message").textContent = "8 xonali kodni to'g'ri kiriting.";
                 return;
             }
             $("auth-verify-code").disabled = true;
