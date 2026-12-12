@@ -1906,6 +1906,7 @@
             const authUser = sessionData?.session?.user;
             if (sessionError || !authUser) throw new Error("E'lon joylash uchun email orqali tizimga kiring.");
 
+            const listingId = crypto.randomUUID();
             const car = {
                 user_id: authUser.id,
                 name: $("inp-name").value.trim(),
@@ -1918,7 +1919,7 @@
                 longitude: null
             };
 
-            // Manzil koordinatalarini topishga urinib ko'ramiz; topilmasa e'lon baribir saqlanadi.
+            // Manzil koordinatalarini topishga urinib ko'ramiz.
             try {
                 const geoUrl = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" + encodeURIComponent(car.location);
                 const geoResponse = await fetch(geoUrl, { headers: { "Accept": "application/json" } });
@@ -1933,19 +1934,67 @@
                 console.warn("Manzil koordinatalari topilmadi:", geoError);
             }
 
-            const { data, error } = await window.supabaseClient
-                .from("cars")
-                .insert(car)
-                .select("id, user_id, name, phone, model, location, monthly, yearly, latitude, longitude, created_at")
-                .single();
-            if (error) throw error;
+            const uploadedPaths = [];
+            const photoUrls = [];
+            let videoUrl = "";
 
             try {
-                localStorage.setItem(SAVED_CAR_KEY, JSON.stringify(data));
-            } catch (storageError) {
-                console.warn("E'lonni brauzerda keshlash imkoni bo'lmadi:", storageError);
+                // 4 ta rasm va 1 ta videoni private folder ichiga yuklaymiz.
+                for (let index = 0; index < mediaIds.length; index++) {
+                    const input = $(mediaIds[index]);
+                    const file = input.files[0];
+                    if (!file || input.dataset.validated !== "true") {
+                        throw new Error("Barcha 4 ta rasm va 1 ta video tekshiruvdan o'tishi kerak.");
+                    }
+
+                    const isVideo = index === 4;
+                    const rawExtension = (file.name.split(".").pop() || (isVideo ? "mp4" : "jpg")).toLowerCase();
+                    const extension = /^[a-z0-9]{1,8}$/.test(rawExtension) ? rawExtension : (isVideo ? "mp4" : "jpg");
+                    const filePath = authUser.id + "/" + listingId + "/" +
+                        (isVideo ? "tour" : "photo-" + (index + 1)) + "." + extension;
+
+                    const { error: uploadError } = await window.supabaseClient.storage
+                        .from("car-media")
+                        .upload(filePath, file, {
+                            cacheControl: "3600",
+                            contentType: file.type,
+                            upsert: false
+                        });
+                    if (uploadError) throw uploadError;
+
+                    uploadedPaths.push(filePath);
+                    const { data: publicData } = window.supabaseClient.storage
+                        .from("car-media")
+                        .getPublicUrl(filePath);
+
+                    if (isVideo) videoUrl = publicData.publicUrl;
+                    else photoUrls.push(publicData.publicUrl);
+                }
+
+                car.photo_urls = photoUrls;
+                car.video_url = videoUrl;
+
+                const { data, error } = await window.supabaseClient
+                    .from("cars")
+                    .insert(car)
+                    .select("id, user_id, name, phone, model, location, monthly, yearly, latitude, longitude, photo_urls, video_url, created_at")
+                    .single();
+                if (error) throw error;
+
+                try {
+                    localStorage.setItem(SAVED_CAR_KEY, JSON.stringify(data));
+                } catch (storageError) {
+                    console.warn("E'lonni brauzerda keshlash imkoni bo'lmadi:", storageError);
+                }
+                return data;
+            } catch (error) {
+                if (uploadedPaths.length) {
+                    const { error: cleanupError } = await window.supabaseClient.storage
+                        .from("car-media").remove(uploadedPaths);
+                    if (cleanupError) console.warn("Yuklangan media fayllarni tozalashda xatolik:", cleanupError);
+                }
+                throw error;
             }
-            return data;
         }
 
         function escapeCarText(value) {
@@ -1963,7 +2012,7 @@
             }
             const { data, error } = await window.supabaseClient
                 .from("cars")
-                .select("id, name, phone, model, location, monthly, yearly, latitude, longitude, created_at")
+                .select("id, name, phone, model, location, monthly, yearly, latitude, longitude, photo_urls, video_url, created_at")
                 .order("created_at", { ascending: false });
             if (error) {
                 console.error("Cars load error:", error);
@@ -1976,12 +2025,15 @@
             }
             grid.innerHTML = data.map(car => `
                 <article class="car-item">
+                    ${car.photo_urls?.[0] ? '<img src="' + escapeCarText(car.photo_urls[0]) + '" alt="' + escapeCarText(car.model) + '" loading="lazy" style="width:100%;height:190px;object-fit:cover;border-radius:14px;margin-bottom:12px">' : ""}
                     <h3>${escapeCarText(car.model)}</h3>
                     <p><strong>Manzil:</strong> ${escapeCarText(car.location)}</p>
                     <p><strong>Oylik:</strong> ${Number(car.monthly).toLocaleString("uz-UZ")} so'm</p>
                     <p><strong>Yillik:</strong> ${Number(car.yearly).toLocaleString("uz-UZ")} so'm</p>
                     <p><strong>Egasi:</strong> ${escapeCarText(car.name)}</p>
                     <p><strong>Aloqa:</strong> ${escapeCarText(car.phone)}</p>
+                    ${Array.isArray(car.photo_urls) && car.photo_urls.length > 1 ? '<div style="display:flex;gap:8px;overflow-x:auto;margin-top:8px">' + car.photo_urls.slice(1).map(url => '<img src="' + escapeCarText(url) + '" alt="Car photo" loading="lazy" style="width:88px;height:66px;object-fit:cover;border-radius:9px;flex:0 0 auto">').join("") + '</div>' : ""}
+                    ${car.video_url ? '<p style="margin-top:10px"><a href="' + escapeCarText(car.video_url) + '" target="_blank" rel="noopener">Videoni ko‘rish</a></p>' : ""}
                 </article>
             `).join("");
         }
