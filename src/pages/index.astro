@@ -1818,7 +1818,27 @@
 
 
         // Formani tekshirish va yuborish
-        function handleFormSubmit() {
+        async function handleFormSubmit() {
+            // Mashina e'lon qilishdan oldin email OTP sessiyasi majburiy.
+            if (currentMode === "give") {
+                if (!window.supabaseClient) {
+                    alert("Tizimga ulanishda muammo. Sahifani yangilang va qayta urinib ko'ring.");
+                    return;
+                }
+                const { data: authData, error: authError } =
+                    await window.supabaseClient.auth.getSession();
+
+                if (authError || !authData?.session?.user) {
+                    $("profile-overlay").classList.remove("hidden");
+                    openAuthPanel();
+                    $("auth-description").textContent =
+                        "Mashina e'lon qilish uchun email orqali kirib, 8 xonali tasdiqlash kodini kiriting. Kirgandan so'ng e'lon formasiga qaytib davom eting.";
+                    $("auth-message").textContent =
+                        "E'lon joylashdan oldin email tasdiqlanishi shart.";
+                    return;
+                }
+            }
+
             let allValid = true;
 
             const nameInput = $("inp-name");
