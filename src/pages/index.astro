@@ -1900,20 +1900,90 @@
             })[char]);
         }
 
-        function saveCarListing() {
+        async function saveCarListing() {
+            if (!window.supabaseClient) throw new Error("Supabase ulanishi topilmadi.");
+            const { data: sessionData, error: sessionError } = await window.supabaseClient.auth.getSession();
+            const authUser = sessionData?.session?.user;
+            if (sessionError || !authUser) throw new Error("E'lon joylash uchun email orqali tizimga kiring.");
+
             const car = {
+                user_id: authUser.id,
+                name: $("inp-name").value.trim(),
+                phone: $("country-code-btn").textContent.trim() + " " + $("inp-phone").value.replace(/\\D/g, ""),
                 model: $("inp-model").value.trim(),
                 location: $("inp-loc").value.trim(),
                 monthly: Number($("inp-mon").value),
                 yearly: Number($("inp-year").value),
-                createdAt: new Date().toISOString()
+                latitude: null,
+                longitude: null
             };
+
+            // Manzil koordinatalarini topishga urinib ko'ramiz; topilmasa e'lon baribir saqlanadi.
             try {
-                localStorage.setItem(SAVED_CAR_KEY, JSON.stringify(car));
-            } catch (error) {
-                console.warn("E'lonni brauzerda saqlab bo'lmadi:", error);
+                const geoUrl = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" + encodeURIComponent(car.location);
+                const geoResponse = await fetch(geoUrl, { headers: { "Accept": "application/json" } });
+                if (geoResponse.ok) {
+                    const places = await geoResponse.json();
+                    if (places.length) {
+                        car.latitude = Number(places[0].lat);
+                        car.longitude = Number(places[0].lon);
+                    }
+                }
+            } catch (geoError) {
+                console.warn("Manzil koordinatalari topilmadi:", geoError);
             }
-            return car;
+
+            const { data, error } = await window.supabaseClient
+                .from("cars")
+                .insert(car)
+                .select("id, user_id, name, phone, model, location, monthly, yearly, latitude, longitude, created_at")
+                .single();
+            if (error) throw error;
+
+            try {
+                localStorage.setItem(SAVED_CAR_KEY, JSON.stringify(data));
+            } catch (storageError) {
+                console.warn("E'lonni brauzerda keshlash imkoni bo'lmadi:", storageError);
+            }
+            return data;
+        }
+
+        function escapeCarText(value) {
+            return String(value ?? "").replace(/[&<>"']/g, char => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+            })[char]);
+        }
+
+        async function loadCarListings() {
+            const grid = $("car-grid");
+            grid.innerHTML = '<div class="car-item"><p>Avtomobillar yuklanmoqda...</p></div>';
+            if (!window.supabaseClient) {
+                grid.innerHTML = '<div class="car-item"><p>Supabase ulanishi topilmadi. Sahifani yangilang.</p></div>';
+                return;
+            }
+            const { data, error } = await window.supabaseClient
+                .from("cars")
+                .select("id, name, phone, model, location, monthly, yearly, latitude, longitude, created_at")
+                .order("created_at", { ascending: false });
+            if (error) {
+                console.error("Cars load error:", error);
+                grid.innerHTML = '<div class="car-item"><p>E'lonlarni yuklashda xatolik: ' + escapeCarText(error.message) + '</p></div>';
+                return;
+            }
+            if (!data || data.length === 0) {
+                grid.innerHTML = '<div class="car-item"><p>Hozircha e’lon qilingan avtomobillar yo‘q.</p></div>';
+                return;
+            }
+            grid.innerHTML = data.map(car => `
+                <article class="car-item">
+                    <h3>${escapeCarText(car.model)}</h3>
+                    <p><strong>Manzil:</strong> ${escapeCarText(car.location)}</p>
+                    <p><strong>Oylik:</strong> ${Number(car.monthly).toLocaleString("uz-UZ")} so'm</p>
+                    <p><strong>Yillik:</strong> ${Number(car.yearly).toLocaleString("uz-UZ")} so'm</p>
+                    <p><strong>Egasi:</strong> ${escapeCarText(car.name)}</p>
+                    <p><strong>Aloqa:</strong> ${escapeCarText(car.phone)}</p>
+                </article>
+            `).join("");
         }
 
         function restoreSavedCarListing() {
@@ -2075,12 +2145,23 @@
             if (currentMode === "take") {
                 $("form-register").classList.add("hidden");
                 $("car-results").classList.remove("hidden");
+                await loadCarListings();
             } else {
-                const car = saveCarListing();
-                $("form-register").classList.add("hidden");
-                $("step-choice").classList.remove("hidden");
-                showCarOnMap(car);
-                window.scrollTo({ top: $("car-map-panel").offsetTop - 90, behavior: "smooth" });
+                $("btn-next").disabled = true;
+                $("btn-next").textContent = "E'lon saqlanmoqda...";
+                try {
+                    const car = await saveCarListing();
+                    $("form-register").classList.add("hidden");
+                    $("step-choice").classList.remove("hidden");
+                    showCarOnMap(car);
+                    window.scrollTo({ top: $("car-map-panel").offsetTop - 90, behavior: "smooth" });
+                } catch (error) {
+                    console.error("Car insert error:", error);
+                    alert("E'lon saqlanmadi: " + (error.message || "Noma'lum xatolik"));
+                } finally {
+                    $("btn-next").disabled = false;
+                    updateSubmitButton();
+                }
             }
         }
 
